@@ -72,18 +72,18 @@ td.c{text-align:center}
     <div class="row" style="margin-top:10px"><button class="btn s sm" id="d_reset">Reset Filter</button><span class="mu" id="d_info"></span></div>
   </div>
   <div class="card">
-    <h2>Performa Operator</h2>
+    <h2>⭐️ Performa Operator</h2>
     <p class="mu" style="margin-top:0"><b>Rata-rata adil = total meter operator ÷ jumlah shift yang dijalankan.</b> 1 shift = 1 kombinasi tanggal produksi + shift. Produk NOK dihitung terpisah dalam item, tidak masuk meter.</p>
     <div id="insight"></div>
     <div class="tw" id="perf"></div>
   </div>
   <div class="card">
-    <h2>Perbandingan Setara per Spesifikasi</h2>
+    <h2>⚖️ Perbandingan Setara per Spesifikasi</h2>
     <p class="mu" style="margin-top:0">Operator dibandingkan pada <b>produk + mesin yang sama</b>. Tiap sel: rata² meter per shift, jumlah shift, dan selisih terhadap rata² spesifikasi itu. ★ = terbaik di spesifikasi tersebut. Panjang rata² ditampilkan agar jelas.</p>
     <div class="tw" id="matrix"></div>
   </div>
   <div class="card">
-    <h2>Pivot Fleksibel</h2>
+    <h2>📊 Pivot Fleksibel</h2>
     <div class="grid">
       <div><label>Baris</label><select id="p_row"></select></div>
       <div><label>Kolom</label><select id="p_col"></select></div>
@@ -97,10 +97,10 @@ td.c{text-align:center}
 <section id="input">
   <div class="card">
     <h2 id="ftitle">Input Produksi</h2>
-    <h3><span class="step">1</span>Sekali input (tetap sampai diganti)</h3>
+    <h3><span class="step">1</span>Input</h3>
     <div class="grid">
-      <div class="f"><label>Tanggal (otomatis)</label><input id="f_tgl" readonly></div>
-      <div class="f"><label>Tanggal Produksi * (awal: hari ini, bisa diganti)</label>
+      <div class="f"><label>Tanggal Input</label><input id="f_tgl" readonly></div>
+      <div class="f"><label>Tanggal Produksi</label>
         <div class="row" style="flex-wrap:nowrap"><input type="date" id="f_tp"><button class="btn s sm" type="button" id="b_today">Hari ini</button></div></div>
     </div>
     <div class="f"><label>Shift *</label><div class="seg" id="s_shift"></div></div>
