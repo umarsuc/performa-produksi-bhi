@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pencatatan Produksi QC</title>
+<title>Performa Produksi</title>
 <style>
 :root{--bg:#f3f5f9;--card:#fff;--tx:#1d2433;--mu:#667085;--pr:#1f5eff;--bd:#dde2ec;--dg:#d92d20;--ok:#12805c}
 @media(prefers-color-scheme:dark){:root{--bg:#10141c;--card:#1a202c;--tx:#e8ecf4;--mu:#9aa5b8;--pr:#5b8cff;--bd:#2c3547}}
@@ -52,7 +52,7 @@ td.c{text-align:center}
 </style>
 </head>
 <body>
-<header>📋 Pencatatan Produksi QC (Offline)</header>
+<header>Performa Produksi </header>
 <nav id="nav"></nav>
 <main>
 
@@ -72,18 +72,18 @@ td.c{text-align:center}
     <div class="row" style="margin-top:10px"><button class="btn s sm" id="d_reset">Reset Filter</button><span class="mu" id="d_info"></span></div>
   </div>
   <div class="card">
-    <h2>🏆 Performa Operator</h2>
+    <h2>Performa Operator</h2>
     <p class="mu" style="margin-top:0"><b>Rata-rata adil = total meter operator ÷ jumlah shift yang dijalankan.</b> 1 shift = 1 kombinasi tanggal produksi + shift. Produk NOK dihitung terpisah dalam item, tidak masuk meter.</p>
     <div id="insight"></div>
     <div class="tw" id="perf"></div>
   </div>
   <div class="card">
-    <h2>⚖️ Perbandingan Setara per Spesifikasi</h2>
+    <h2>Perbandingan Setara per Spesifikasi</h2>
     <p class="mu" style="margin-top:0">Operator dibandingkan pada <b>produk + mesin yang sama</b>. Tiap sel: rata² meter per shift, jumlah shift, dan selisih terhadap rata² spesifikasi itu. ★ = terbaik di spesifikasi tersebut. Panjang rata² ditampilkan agar jelas.</p>
     <div class="tw" id="matrix"></div>
   </div>
   <div class="card">
-    <h2>📊 Pivot Fleksibel</h2>
+    <h2>Pivot Fleksibel</h2>
     <div class="grid">
       <div><label>Baris</label><select id="p_row"></select></div>
       <div><label>Kolom</label><select id="p_col"></select></div>
@@ -175,7 +175,7 @@ const PRODUK=[...Object.keys(MESIN),"NOK JURAI","NOK 860","NOK 830","NOK 760"];
 const allowed=(p,m)=>!p||!m||isNok(p)||MESIN[p].includes(m);
 const SEG={shift:["1 Pagi","2 Siang","3 Malam"].map(x=>[x,x]),area:["E1","E2","E3"].map(x=>[x,x]),
  mesin:["A","B","C","D"].map(x=>[x,x]),prod:PRODUK.map(x=>[x,x]),
- mt:[["NO","NO MARKING"],["MANUAL","MARKING MANUAL"],["KOSONG","Kosong (ketik sendiri)"]]};
+ mt:[["NO","NO MARKING"],["MANUAL","MARKING MANUAL"],["KOSONG","MARKING"]]};
 const V={shift:"",area:"",mesin:"",prod:"",mt:""};
 Object.keys(SEG).forEach(k=>$("s_"+k).innerHTML=SEG[k].map(o=>`<button type="button" data-v="${o[0]}"${k==="prod"&&isNok(o[0])?' class="nok"':""}>${o[1]}</button>`).join(""));
 $("f_pj").innerHTML='<option value="">- Pilih -</option>'+Array.from({length:13},(_,i)=>{const v=3+i*0.5;return `<option value="${v}">${String(v).replace(".",",")}</option>`}).join("");
