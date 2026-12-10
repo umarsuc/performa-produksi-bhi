@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pencatatan Produksi QC</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--tx:#1d2433;--mu:#667085;--pr:#1f5eff;--bd:#dde2ec;--dg:#d92d20;--ok:#12805c}
+@media(prefers-color-scheme:dark){:root{--bg:#10141c;--card:#1a202c;--tx:#e8ecf4;--mu:#9aa5b8;--pr:#5b8cff;--bd:#2c3547}}
+*{box-sizing:border-box}
+body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--pr);color:#fff;padding:12px 16px;font-weight:700;font-size:17px}
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
+nav button{flex:0 0 auto;border:0;background:none;color:var(--mu);padding:9px 13px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+nav button.on{background:var(--pr);color:#fff}
+main{max-width:1100px;margin:0 auto;padding:14px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 12px;font-size:18px}h3{margin:0 0 8px;font-size:15px}
+.step{display:inline-block;background:var(--pr);color:#fff;border-radius:6px;padding:1px 8px;font-size:12px;margin-right:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.f{margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mu);margin-bottom:5px;font-weight:600}
+input,select{width:100%;padding:11px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+input[readonly]{opacity:.7}
+.err{border-color:var(--dg)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;border-radius:10px;border:2px solid transparent}
+.seg.err{border-color:var(--dg);padding:3px}
+.seg button{flex:1 1 auto;padding:12px 14px;border:2px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+.seg button.on{background:var(--pr);border-color:var(--pr);color:#fff}
+.seg button.nok{border-color:#e8a29b}
+.seg button.nok.on{background:var(--dg);border-color:var(--dg)}
+.seg button:disabled{opacity:.3;cursor:not-allowed}
+.btn{border:0;background:var(--pr);color:#fff;padding:11px 18px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+.btn.s{background:var(--bd);color:var(--tx)}.btn.d{background:var(--dg)}.btn.sm{padding:5px 10px;font-size:13px}
+.stat{font-size:26px;font-weight:700;color:var(--pr)}.stat small{display:block;font-size:13px;color:var(--mu);font-weight:600}
+.prev{background:var(--bg);border:1px dashed var(--pr);border-radius:10px;padding:12px;margin:6px 0 14px;font-weight:700;font-size:17px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;white-space:nowrap}
+th,td{padding:8px 10px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+th{background:var(--bg);color:var(--mu)}td.n,th.n{text-align:right}
+th small,td small{font-weight:400;color:var(--mu)}
+tfoot td{font-weight:700}
+.msg{padding:10px 12px;border-radius:8px;margin-top:12px;background:var(--bg);border-left:4px solid var(--ok)}
+.msg.e{border-color:var(--dg)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hide{display:none}.mu{color:var(--mu);font-size:13px}
+.bar{height:10px;border-radius:5px;background:var(--pr);min-width:2px}
+.ins{margin:0;padding-left:18px;line-height:1.7}
+.pos{color:var(--ok);font-weight:700}.neg{color:var(--dg);font-weight:700}
+td.c{text-align:center}
+#printArea{display:none}
+@media print{
+ :root{--bg:#fff;--card:#fff;--tx:#000;--mu:#555;--bd:#bbb;--pr:#1f5eff;--dg:#c1281c;--ok:#0d6b4c}
+ @page{size:A4 landscape;margin:12mm}
+ body{background:#fff;color:#000}
+ body.printing>header,body.printing>nav,body.printing>main{display:none!important}
+ body.printing #printArea{display:block}
+ #printArea,#printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #printArea table{font-size:11px;white-space:normal}
+ #printArea tr{page-break-inside:avoid}
+ #printArea th{background:#eef1f7}
+}
+</style>
+</head>
+<body>
+<header>📋 Pencatatan Produksi QC (Offline)</header>
+<nav id="nav"></nav>
+<main>
+
+<section id="dashboard">
+  <div class="grid" id="dstats"></div>
+  <div class="card" style="margin-top:14px">
+    <h2>Filter Analisis</h2>
+    <div class="grid">
+      <div><label>Dari Tgl Produksi</label><input type="date" id="d_from"></div>
+      <div><label>Sampai</label><input type="date" id="d_to"></div>
+      <div><label>Shift</label><select id="d_shift"></select></div>
+      <div><label>Area</label><select id="d_area"></select></div>
+      <div><label>Produk</label><select id="d_prod"></select></div>
+      <div><label>Mesin</label><select id="d_mesin"></select></div>
+      <div><label>Operator</label><select id="d_op"></select></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="btn s sm" id="d_reset">Reset Filter</button><span class="mu" id="d_info"></span></div>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">🏆 Performa Operator</h2><button class="btn sm" data-print="perf">🖨️ Cetak / PDF</button></div>
+    <p class="mu" style="margin-top:0"><b>Rata-rata adil = total meter operator ÷ jumlah shift yang dijalankan.</b> 1 shift = 1 kombinasi tanggal produksi + shift. Produk NOK dihitung terpisah dalam item, tidak masuk meter.</p>
+    <div id="insight"></div>
+    <div class="tw" id="perf"></div>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">⚖️ Perbandingan Setara per Spesifikasi</h2><button class="btn sm" data-print="matrix">🖨️ Cetak / PDF</button></div>
+    <p class="mu" style="margin-top:0">Operator dibandingkan pada <b>produk + mesin yang sama</b>. Tiap sel: rata² meter per shift, jumlah shift, dan selisih terhadap rata² spesifikasi itu. ★ = terbaik di spesifikasi tersebut. Panjang rata² ditampilkan agar jelas.</p>
+    <div class="tw" id="matrix"></div>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">📊 Pivot Fleksibel</h2><button class="btn sm" data-print="pivot">🖨️ Cetak / PDF</button></div>
+    <div class="grid">
+      <div><label>Baris</label><select id="p_row"></select></div>
+      <div><label>Kolom</label><select id="p_col"></select></div>
+      <div><label>Nilai</label><select id="p_val"><option value="a">Rata² Meter per Shift</option><option value="m">Total Meter</option><option value="j">Total Lembar</option><option value="k">Total NOK (item)</option></select></div>
+    </div>
+    <div class="tw" id="pivot" style="margin-top:12px"></div>
+  </div>
+  <div class="card"><h2>5 Input Terakhir</h2><div class="tw" id="dlast"></div></div>
+</section>
+
+<section id="input">
+  <div class="card">
+    <h2 id="ftitle">Input Produksi</h2>
+    <h3><span class="step">1</span>Sekali input (tetap sampai diganti)</h3>
+    <div class="grid">
+      <div class="f"><label>Tanggal (otomatis)</label><input id="f_tgl" readonly></div>
+      <div class="f"><label>Tanggal Produksi * (awal: hari ini, bisa diganti)</label>
+        <div class="row" style="flex-wrap:nowrap"><input type="date" id="f_tp"><button class="btn s sm" type="button" id="b_today">Hari ini</button></div></div>
+    </div>
+    <div class="f"><label>Shift *</label><div class="seg" id="s_shift"></div></div>
+    <div class="f"><label>Area *</label><div class="seg" id="s_area"></div></div>
+    <div class="f"><label>Nama QC *</label><input id="f_qc" list="dl_qc" autocapitalize="characters"></div>
+    <hr style="border:0;border-top:1px solid var(--bd);margin:16px 0">
+    <h3><span class="step">2</span>Per mesin</h3>
+    <div class="f"><label>Nama Mesin *</label><div class="seg" id="s_mesin"></div></div>
+    <div class="f"><label>Nama Operator Mesin *</label><input id="f_op" list="dl_op" autocapitalize="characters"></div>
+    <hr style="border:0;border-top:1px solid var(--bd);margin:16px 0">
+    <h3><span class="step">3</span>Per produk</h3>
+    <div class="f"><label>Nama Produk *</label><div class="seg" id="s_prod"></div><div class="mu" id="hint" style="margin-top:4px"></div></div>
+    <div class="f"><label>Aturan Marking *</label><div class="seg" id="s_mt"></div></div>
+    <div class="f hide" id="mkwrap"><label>Nama Marking/Kode *</label><input id="f_mk" autocapitalize="characters"></div>
+    <div class="grid">
+      <div class="f" id="pjwrap"><label>Panjang Produk (m) *</label><select id="f_pj"></select></div>
+      <div class="f"><label id="jlabel">Jumlah (lembar) *</label><input type="number" id="f_jml" min="1" step="1" inputmode="numeric"></div>
+    </div>
+    <div class="prev" id="prev">TOTAL METER: 0 m</div>
+    <div class="row"><button class="btn" id="bsave">Simpan</button><button class="btn s hide" id="bcancel">Batal Edit</button><button class="btn s" id="breset">Kosongkan Semua Isian</button></div>
+    <div id="fmsg"></div>
+    <datalist id="dl_qc"></datalist><datalist id="dl_op"></datalist>
+  </div>
+</section>
+
+<section id="data">
+  <div class="card">
+    <h2>Data Produksi</h2>
+    <input id="q" placeholder="🔍 Cari data (nama, produk, marking, tanggal...)" style="margin-bottom:12px">
+    <div class="tw" id="dtable"></div>
+  </div>
+</section>
+
+<section id="rekap"><div id="rekapbody"></div></section>
+
+<section id="save">
+  <div class="card">
+    <h2>Save Data</h2>
+    <p>Ekspor seluruh data menjadi satu file JSON sebagai cadangan database.</p>
+    <p id="saveinfo" class="mu"></p>
+    <button class="btn" id="bexport">💾 Save Data (Unduh JSON)</button>
+    <div id="smsg"></div>
+  </div>
+</section>
+
+<section id="update">
+  <div class="card">
+    <h2>Update Data</h2>
+    <p>Pilih file JSON hasil Save Data sebelumnya. Data lama dimuat kembali dan digabung dengan data yang ada. Tidak ada data yang dihapus, dan data yang sama tidak diduplikasi.</p>
+    <input type="file" id="ifile" accept=".json,application/json" style="margin-bottom:12px">
+    <button class="btn" id="bimport">📂 Update Data (Muat File)</button>
+    <div id="umsg"></div>
+  </div>
+</section>
+</main>
+<div id="printArea"></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>(Math.round(n*100)/100).toLocaleString("id-ID",{maximumFractionDigits:2});
+const pad=n=>String(n).padStart(2,"0");
+const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const total=(p,j)=>Math.round(p*2)*j/2;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+const sig=r=>[r.tanggal,r.tglProduksi,r.shift,r.area,r.qc,r.operator,r.produk,r.mesin,r.marking,r.panjang,r.jumlah].join("|").toUpperCase();
+const isNok=p=>/^NOK/i.test(p||"");
+
+/* ---------- Master ---------- */
+const MESIN={"DL 830":["A","B"],"DL 860":["A"],"SL 1080":["A","B","C"],"SL 760":["A","B","D"]};
+const PRODUK=[...Object.keys(MESIN),"NOK JURAI","NOK 860","NOK 830","NOK 760"];
+const allowed=(p,m)=>!p||!m||isNok(p)||MESIN[p].includes(m);
+const SEG={shift:["1 Pagi","2 Siang","3 Malam"].map(x=>[x,x]),area:["E1","E2","E3"].map(x=>[x,x]),
+ mesin:["A","B","C","D"].map(x=>[x,x]),prod:PRODUK.map(x=>[x,x]),
+ mt:[["NO","NO MARKING"],["MANUAL","MARKING MANUAL"],["KOSONG","Kosong (ketik sendiri)"]]};
+const V={shift:"",area:"",mesin:"",prod:"",mt:""};
+Object.keys(SEG).forEach(k=>$("s_"+k).innerHTML=SEG[k].map(o=>`<button type="button" data-v="${o[0]}"${k==="prod"&&isNok(o[0])?' class="nok"':""}>${o[1]}</button>`).join(""));
+$("f_pj").innerHTML='<option value="">- Pilih -</option>'+Array.from({length:13},(_,i)=>{const v=3+i*0.5;return `<option value="${v}">${String(v).replace(".",",")}</option>`}).join("");
+
+/* ---------- IndexedDB ---------- */
+let db,rows=[];
+const openDB=()=>new Promise((res,rej)=>{const r=indexedDB.open("qcProduksiDB",2);
+ r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("records"))d.createObjectStore("records",{keyPath:"id"});
+  if(!d.objectStoreNames.contains("meta"))d.createObjectStore("meta",{keyPath:"k"})};
+ r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)});
+const st=m=>db.transaction("records",m).objectStore("records");
+const rq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const putRec=r=>rq(st("readwrite").put(r)),delRec=id=>rq(st("readwrite").delete(id));
+async function load(){rows=await rq(st("readonly").getAll());
+ rows.sort((a,b)=>(b.tglProduksi||"").localeCompare(a.tglProduksi||"")||(b.createdAt||0)-(a.createdAt||0));
+ const u=k=>[...new Set(rows.map(r=>r[k]).filter(Boolean))].sort().map(x=>`<option value="${esc(x)}">`).join("");
+ $("dl_qc").innerHTML=u("qc");$("dl_op").innerHTML=u("operator")}
+
+/* ---------- Navigasi ---------- */
+const pages=[["dashboard","Dashboard"],["input","Input Produksi"],["data","Data Produksi"],["rekap","Rekap Produksi"],["save","Save Data"],["update","Update Data"]];
+$("nav").innerHTML=pages.map(p=>`<button data-p="${p[0]}">${p[1]}</button>`).join("");
+$("nav").onclick=e=>{const b=e.target.closest("button");if(b)go(b.dataset.p)};
+function go(p){document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===p));
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));
+ $("f_tgl").value=todayStr();render();window.scrollTo(0,0)}
+
+/* ---------- Form ---------- */
+let editId=null;
+function refreshUI(){
+ Object.keys(SEG).forEach(k=>$("s_"+k).querySelectorAll("button").forEach(b=>{
+  b.classList.toggle("on",b.dataset.v===V[k]);
+  if(k==="mesin")b.disabled=!allowed(V.prod,b.dataset.v);
+  if(k==="prod")b.disabled=!allowed(b.dataset.v,V.mesin)}));
+ $("mkwrap").classList.toggle("hide",!(V.mt==="MANUAL"||V.mt==="KOSONG"));
+ const nok=isNok(V.prod);$("pjwrap").classList.toggle("hide",nok);
+ $("jlabel").textContent=nok?"Total Item NOK *":"Jumlah (lembar) *";
+ $("hint").textContent=V.prod?(nok?"Produk NOK: isi langsung total item (tanpa panjang), semua mesin diizinkan":`${V.prod} berjalan di mesin: ${MESIN[V.prod].join(", ")}`):(V.mesin?`Mesin ${V.mesin}: produk yang tidak tersedia dinonaktifkan`:"");
+ upPrev()}
+function upPrev(){const p=parseFloat($("f_pj").value),j=parseInt($("f_jml").value);
+ $("prev").textContent=isNok(V.prod)?(j>0?`TOTAL NOK: ${fmt(j)} item`:"TOTAL NOK: 0 item"):
+  (p>0&&j>0?`TOTAL METER: ${String(p).replace(".",",")} m × ${j} lembar = ${fmt(total(p,j))} m`:"TOTAL METER: 0 m")}
+async function saveDraft(){if(editId)return;
+ const d={V:{...V},tp:$("f_tp").value,savedOn:todayStr(),qc:$("f_qc").value,op:$("f_op").value,pj:$("f_pj").value,mk:$("f_mk").value};
+ try{localStorage.setItem("qcDraft",JSON.stringify(d))}catch(e){}
+ try{await rq(db.transaction("meta","readwrite").objectStore("meta").put({k:"draft",d}))}catch(e){}}
+async function getDraft(){let d=null;
+ try{const r=await rq(db.transaction("meta").objectStore("meta").get("draft"));d=r&&r.d}catch(e){}
+ if(!d)try{d=JSON.parse(localStorage.getItem("qcDraft")||"null")}catch(e){}
+ return d}
+function applyDraft(d){Object.assign(V,{shift:"",area:"",mesin:"",prod:"",mt:""},d?d.V:{});
+ $("f_tp").value=d&&d.tp&&d.savedOn===todayStr()?d.tp:todayStr();
+ $("f_qc").value=d?d.qc||"":"";$("f_op").value=d?d.op||"":"";$("f_pj").value=d?d.pj||"":"";$("f_mk").value=d?d.mk||"":"";
+ $("f_jml").value="";refreshUI()}
+async function restoreDraft(){editId=null;$("ftitle").textContent="Input Produksi";$("bcancel").classList.add("hide");$("fmsg").innerHTML="";applyDraft(await getDraft())}
+
+document.querySelectorAll(".seg").forEach(s=>s.onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;
+ const k=s.id.slice(2);V[k]=b.dataset.v;s.classList.remove("err");
+ if(k==="mt"&&V.mt==="NO")$("f_mk").value="";refreshUI();saveDraft()});
+["f_tp","f_qc","f_op","f_pj","f_mk"].forEach(i=>$(i).addEventListener("change",saveDraft));
+["f_qc","f_op","f_mk"].forEach(i=>$(i).oninput=e=>{const s=e.target.selectionStart;e.target.value=e.target.value.toUpperCase();e.target.setSelectionRange(s,s)});
+$("f_pj").addEventListener("change",upPrev);$("f_jml").oninput=upPrev;
+$("b_today").onclick=()=>{$("f_tp").value=todayStr();saveDraft()};
+
+$("breset").onclick=()=>{if(!confirm("Kosongkan SEMUA isian form (shift, area, QC, mesin, operator, produk, dll)?"))return;
+ Object.assign(V,{shift:"",area:"",mesin:"",prod:"",mt:""});
+ ["f_qc","f_op","f_mk","f_pj","f_jml"].forEach(i=>$(i).value="");$("f_tp").value=todayStr();refreshUI();saveDraft()};
+$("bcancel").onclick=async()=>{await restoreDraft();go("data")};
+const msg=(el,t,e)=>$(el).innerHTML=`<div class="msg${e?" e":""}">${t}</div>`;
+
+$("bsave").onclick=async()=>{
+ const bad=[],nok=isNok(V.prod);
+ const chk=(id,ok)=>{$(id).classList.toggle("err",!ok);if(!ok)bad.push(id)};
+ chk("f_tp",!!$("f_tp").value);chk("s_shift",!!V.shift);chk("s_area",!!V.area);chk("s_mesin",!!V.mesin);chk("s_prod",!!V.prod);chk("s_mt",!!V.mt);
+ chk("f_qc",!!$("f_qc").value.trim());chk("f_op",!!$("f_op").value.trim());
+ if(!nok)chk("f_pj",!!$("f_pj").value);
+ const mk=$("f_mk").value.trim().toUpperCase(),needMk=V.mt==="MANUAL"||V.mt==="KOSONG";
+ chk("f_mk",!needMk||!!mk);
+ const j=Number($("f_jml").value),p=parseFloat($("f_pj").value);
+ chk("f_jml",Number.isInteger(j)&&j>=1);
+ if(bad.length){msg("fmsg","Lengkapi semua kolom wajib (ditandai merah) dengan nilai yang valid.",1);return}
+ if(!nok&&!(p>=3&&p<=9&&Math.round(p*2)===p*2)){msg("fmsg","Panjang tidak valid.",1);return}
+ if(!allowed(V.prod,V.mesin)){msg("fmsg",`Produk ${esc(V.prod)} tidak tersedia di mesin ${V.mesin}.`,1);return}
+ const old=editId?rows.find(r=>r.id===editId):null;
+ const rec={id:editId||uid(),tanggal:old?old.tanggal:todayStr(),tglProduksi:$("f_tp").value,shift:V.shift,area:V.area,
+  qc:$("f_qc").value.trim().toUpperCase(),operator:$("f_op").value.trim().toUpperCase(),produk:V.prod,mesin:V.mesin,
+  markingType:V.mt,marking:V.mt==="NO"?"NO MARKING":mk,panjang:nok?null:p,jumlah:j,totalMeter:nok?0:total(p,j),
+  createdAt:old?old.createdAt:Date.now(),updatedAt:Date.now()};
+ try{await putRec(rec);await load();
+  if(editId){await restoreDraft();go("data");return}
+  $("f_jml").value="";refreshUI();saveDraft();render();
+  msg("fmsg",`✔ Tersimpan: ${esc(rec.produk)} mesin ${rec.mesin} — ${nok?`<b>${fmt(j)} item NOK</b>`:`${fmt(p)} m × ${j} = <b>${fmt(rec.totalMeter)} m`}</b>. Isian lain tetap; isi jumlah berikutnya.`);
+  $("f_jml").focus()}
+ catch(e){msg("fmsg","Gagal menyimpan: "+esc(e.message),1)}};
+
+function startEdit(id){const r=rows.find(x=>x.id===id);if(!r)return;editId=id;go("input");
+ $("f_tgl").value=r.tanggal;$("f_tp").value=r.tglProduksi;
+ Object.assign(V,{shift:r.shift,area:r.area,mesin:r.mesin,prod:r.produk,mt:r.markingType||(r.marking==="NO MARKING"?"NO":"MANUAL")});
+ $("f_qc").value=r.qc;$("f_op").value=r.operator;$("f_mk").value=r.marking==="NO MARKING"?"":r.marking;
+ $("f_pj").value=r.panjang?String(r.panjang):"";$("f_jml").value=r.jumlah;
+ $("ftitle").textContent="Edit Data Produksi";$("bcancel").classList.remove("hide");refreshUI()}
+async function delRow(id){const r=rows.find(x=>x.id===id);if(!r)return;
+ if(!confirm(`Hapus data ini?\n\n${r.tglProduksi} | ${r.produk} | Mesin ${r.mesin} | ${r.jumlah} ${isNok(r.produk)?"item":"lembar"}\n\nTindakan ini tidak dapat dibatalkan.`))return;
+ await delRec(id);await load();render()}
+
+/* ---------- Tabel & Rekap ---------- */
+const COLS=[["Tanggal","tanggal"],["Tgl Produksi","tglProduksi"],["Shift","shift"],["Area","area"],["QC","qc"],["Operator","operator"],["Produk","produk"],["Mesin","mesin"],["Marking","marking"],["Panjang (m)","panjang",1],["Jumlah","jumlah",1],["Total Meter","totalMeter",1]];
+const cellv=(r,c)=>{const k=c[1];if(k==="panjang")return isNok(r.produk)?"–":fmt(r.panjang);
+ if(k==="totalMeter")return isNok(r.produk)?"–":fmt(r.totalMeter);
+ if(k==="jumlah")return fmt(r.jumlah)+(isNok(r.produk)?" item":"");return esc(r[k])};
+function tbl(list,act){if(!list.length)return '<p class="mu">Belum ada data.</p>';
+ return `<table><thead><tr><th>#</th>${COLS.map(c=>`<th class="${c[2]?"n":""}">${c[0]}</th>`).join("")}${act?"<th>Aksi</th>":""}</tr></thead><tbody>`+
+ list.map((r,i)=>`<tr><td>${i+1}</td>${COLS.map(c=>`<td class="${c[2]?"n":""}">${cellv(r,c)}</td>`).join("")}${act?`<td><button class="btn sm s" data-e="${r.id}">Edit</button> <button class="btn sm d" data-d="${r.id}">Hapus</button></td>`:""}</tr>`).join("")+"</tbody></table>"}
+const filtered=()=>{const q=$("q").value.trim().toLowerCase();return q?rows.filter(r=>Object.values(r).join(" ").toLowerCase().includes(q)||String(r.panjang).replace(".",",").includes(q)):rows};
+$("q").oninput=renderData;
+$("dtable").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.e)startEdit(b.dataset.e);if(b.dataset.d)delRow(b.dataset.d)};
+function renderData(){const l=filtered();$("dtable").innerHTML=`<p class="mu" style="margin:0 0 8px">${l.length} dari ${rows.length} data</p>`+tbl(l,true)}
+const sum=l=>{const o=l.filter(r=>!isNok(r.produk));return {n:l.length,j:o.reduce((a,r)=>a+r.jumlah,0),m:o.reduce((a,r)=>a+r.totalMeter,0),k:l.filter(r=>isNok(r.produk)).reduce((a,r)=>a+r.jumlah,0)}};
+function grp(title,key,desc){const m={};rows.forEach(r=>(m[r[key]]=m[r[key]]||[]).push(r));
+ let ks=Object.keys(m).sort();if(desc)ks.reverse();const t=sum(rows);
+ return `<div class="card"><h3>${title}</h3><div class="tw"><table><thead><tr><th>${title.replace("Rekap berdasarkan ","")}</th><th class="n">Transaksi</th><th class="n">Total Lembar</th><th class="n">Total Meter</th><th class="n">Total NOK (item)</th></tr></thead><tbody>`+
+ (ks.map(k=>{const s=sum(m[k]);return `<tr><td>${esc(k)}</td><td class="n">${s.n}</td><td class="n">${fmt(s.j)}</td><td class="n">${fmt(s.m)}</td><td class="n">${fmt(s.k)}</td></tr>`}).join("")||'<tr><td colspan="5">Belum ada data</td></tr>')+
+ `</tbody><tfoot><tr><td>Total</td><td class="n">${t.n}</td><td class="n">${fmt(t.j)}</td><td class="n">${fmt(t.m)}</td><td class="n">${fmt(t.k)}</td></tr></tfoot></table></div></div>`}
+
+/* ---------- Dashboard ---------- */
+const DIMS={operator:"Operator",mesin:"Mesin",shift:"Shift",area:"Area",produk:"Produk",qc:"Nama QC",tglProduksi:"Tanggal Produksi"};
+const shiftKey=r=>r.tglProduksi+"|"+r.shift;
+$("p_row").innerHTML=Object.entries(DIMS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+$("p_col").innerHTML='<option value="">(Tanpa kolom)</option>'+Object.entries(DIMS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+$("p_col").value="produk";
+function fillSel(id,key,label){const el=$(id),cur=el.value;
+ el.innerHTML=`<option value="">Semua ${label}</option>`+[...new Set(rows.map(r=>r[key]).filter(Boolean))].sort().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");
+ el.value=[...el.options].some(o=>o.value===cur)?cur:""}
+function dfilter(){const g=i=>$(i).value;
+ return rows.filter(r=>(!g("d_from")||r.tglProduksi>=g("d_from"))&&(!g("d_to")||r.tglProduksi<=g("d_to"))&&(!g("d_shift")||r.shift===g("d_shift"))&&(!g("d_area")||r.area===g("d_area"))&&(!g("d_prod")||r.produk===g("d_prod"))&&(!g("d_mesin")||r.mesin===g("d_mesin"))&&(!g("d_op")||r.operator===g("d_op")))}
+["d_from","d_to","d_shift","d_area","d_prod","d_mesin","d_op","p_row","p_col","p_val"].forEach(i=>$(i).onchange=renderDash);
+$("d_reset").onclick=()=>{["d_from","d_to","d_shift","d_area","d_prod","d_mesin","d_op"].forEach(i=>$(i).value="");renderDash()};
+const lst=s=>[...s].sort().join(", ");
+
+function renderDash(){
+ const L=dfilter(),LP=L.filter(r=>!isNok(r.produk)),LN=L.filter(r=>isNok(r.produk));
+ $("d_info").textContent=`${L.length} transaksi dianalisis`;
+ /* performa operator */
+ const m={};const O=op=>m[op]=m[op]||{op,m:0,j:0,k:0,s:new Set(),pr:new Set(),mc:new Set(),sh:new Set(),ar:new Set()};
+ LP.forEach(r=>{const o=O(r.operator);o.m+=r.totalMeter;o.j+=r.jumlah;o.s.add(shiftKey(r));o.pr.add(r.produk);o.mc.add(r.mesin);o.sh.add(r.shift);o.ar.add(r.area)});
+ LN.forEach(r=>{const o=O(r.operator);o.k+=r.jumlah;o.pr.add(r.produk);o.mc.add(r.mesin);o.sh.add(r.shift);o.ar.add(r.area)});
+ const P=Object.values(m).map(o=>({...o,ns:o.s.size,avg:o.s.size?o.m/o.s.size:null})).sort((a,b)=>(b.avg??-1)-(a.avg??-1));
+ const R=P.filter(o=>o.ns>0),totS=R.reduce((a,o)=>a+o.ns,0),totM=R.reduce((a,o)=>a+o.m,0),team=totS?totM/totS:0,mx=R.length?R[0].avg:1;
+ const pc=(v,b)=>b?(v-b)/b*100:0,sg=x=>(x>=0?"+":"")+fmt(x)+"%";
+ const ins=[];
+ if(R.length){const t=R[0],b=R[R.length-1];
+  ins.push(`Rata² tim: <b>${fmt(team)} m/shift</b> (${R.length} operator, ${totS} shift berjalan).`);
+  ins.push(`Tertinggi keseluruhan: <b>${esc(t.op)}</b> ${fmt(t.avg)} m/shift (<span class="pos">${sg(pc(t.avg,team))}</span> vs tim).`);
+  if(R.length>1)ins.push(`Terendah: <b>${esc(b.op)}</b> ${fmt(b.avg)} m/shift (<span class="${b.avg<team?"neg":"pos"}">${sg(pc(b.avg,team))}</span>).`);
+  const few=R.filter(o=>o.ns<3);if(few.length)ins.push(`<span class="mu">Sampel &lt;3 shift: ${few.map(o=>esc(o.op)).join(", ")} — bandingkan hati-hati.</span>`)}
+ /* matriks spesifikasi */
+ const cells={};LP.forEach(r=>{const sp=r.produk+" · Mesin "+r.mesin;const c=(cells[sp]=cells[sp]||{})[r.operator]=(cells[sp]||{})[r.operator]||{m:0,j:0,s:new Set()};
+  c.m+=r.totalMeter;c.j+=r.jumlah;c.s.add(shiftKey(r));cells[sp][r.operator]=c});
+ const specs=Object.keys(cells).sort(),opsM=R.map(o=>o.op);
+ const SI={};specs.forEach(sp=>{const e=Object.values(cells[sp]);const tm=e.reduce((a,c)=>a+c.m,0),ts=e.reduce((a,c)=>a+c.s.size,0),tj=e.reduce((a,c)=>a+c.j,0);
+  const av=Object.entries(cells[sp]).map(([o,c])=>[o,c.m/c.s.size]).sort((a,b)=>b[1]-a[1]);
+  SI[sp]={avg:tm/ts,pj:tj?tm/tj:0,best:e.length>1?av[0][0]:null,av}});
+ specs.forEach(sp=>{const s=SI[sp];if(s.av.length>1&&ins.length<9){const lo=s.av[s.av.length-1];
+  ins.push(`<b>${esc(sp)}</b>: terbaik ${esc(s.av[0][0])} (${fmt(s.av[0][1])} m/shift), terendah ${esc(lo[0])} (${fmt(lo[1])}, <span class="neg">${sg(pc(lo[1],s.avg))}</span> vs rata² spek ${fmt(s.avg)}).`)}});
+ if(R.length)ins.push(`<span class="mu">Bandingkan operator hanya pada spesifikasi yang sama (lihat tabel Perbandingan Setara di bawah).</span>`);
+ $("insight").innerHTML=ins.length?`<ul class="ins">${ins.map(i=>`<li>${i}</li>`).join("")}</ul><br>`:"";
+ $("perf").innerHTML=P.length?`<table><thead><tr><th>#</th><th>Operator</th><th class="n">Shift Berjalan</th><th>Produk</th><th>Mesin</th><th>Shift</th><th>Area</th><th class="n">Total Lembar</th><th class="n">Total Meter</th><th class="n">Rata² Meter/Shift</th><th class="n">vs Tim</th><th class="n">NOK (item)</th><th style="min-width:110px">Grafik</th></tr></thead><tbody>`+
+  P.map((o,i)=>{const d=pc(o.avg||0,team);return `<tr><td>${o.avg==null?"–":i+1}</td><td><b>${esc(o.op)}</b></td><td class="n">${o.ns}</td><td>${esc(lst(o.pr))}</td><td>${lst(o.mc)}</td><td>${esc(lst(o.sh))}</td><td>${lst(o.ar)}</td><td class="n">${fmt(o.j)}</td><td class="n">${fmt(o.m)}</td><td class="n"><b>${o.avg==null?"–":fmt(o.avg)}</b></td><td class="n ${d>=0?"pos":"neg"}">${o.avg==null?"–":sg(d)}</td><td class="n">${fmt(o.k)}</td><td>${o.avg==null?"":`<div class="bar" style="width:${Math.max(2,o.avg/mx*100)}%"></div>`}</td></tr>`}).join("")+
+  `</tbody><tfoot><tr><td></td><td>Tim</td><td class="n">${totS}</td><td colspan="4"></td><td class="n">${fmt(R.reduce((a,o)=>a+o.j,0))}</td><td class="n">${fmt(totM)}</td><td class="n">${fmt(team)}</td><td></td><td class="n">${fmt(P.reduce((a,o)=>a+o.k,0))}</td><td></td></tr></tfoot></table>`:'<p class="mu">Belum ada data untuk filter ini.</p>';
+ $("matrix").innerHTML=specs.length?`<table><thead><tr><th>Operator \\ Spesifikasi</th>${specs.map(sp=>`<th class="c">${esc(sp)}<br><small>rata² ${fmt(SI[sp].avg)} m/shift<br>panjang rata² ${fmt(SI[sp].pj)} m</small></th>`).join("")}</tr></thead><tbody>`+
+  opsM.map(op=>`<tr><td><b>${esc(op)}</b></td>${specs.map(sp=>{const c=cells[sp][op];if(!c)return '<td class="c mu">–</td>';
+   const v=c.m/c.s.size,d=pc(v,SI[sp].avg),star=SI[sp].best===op?" ★":"";
+   return `<td class="c"><b>${fmt(v)}</b>${star}<br><small>${c.s.size} shift · <span class="${d>=0?"pos":"neg"}">${SI[sp].av.length>1?sg(d):"–"}</span></small></td>`}).join("")}</tr>`).join("")+"</tbody></table>":'<p class="mu">Belum ada data produksi (non-NOK) untuk filter ini.</p>';
+ /* pivot */
+ const rk=$("p_row").value,ck=$("p_col").value,vk=$("p_val").value;
+ const B=vk==="k"?LN:LP;
+ const agg=l=>{const s=new Set(l.map(shiftKey));const mm=l.reduce((a,r)=>a+r.totalMeter,0),jj=l.reduce((a,r)=>a+r.jumlah,0);
+  return vk==="m"?mm:(vk==="j"||vk==="k")?jj:(s.size?mm/s.size:0)};
+ if(!B.length){$("pivot").innerHTML='<p class="mu">Belum ada data.</p>';return}
+ const rv=[...new Set(B.map(r=>r[rk]))].sort(),cv=ck?[...new Set(B.map(r=>r[ck]))].sort():[];
+ const cell=(r,c)=>{const l=B.filter(x=>x[rk]===r&&(!ck||x[ck]===c));return l.length?agg(l):null};
+ let mxv=0;rv.forEach(r=>cv.forEach(c=>{const v=cell(r,c);if(v>mxv)mxv=v}));
+ const lbl={m:"Total Meter",j:"Total Lembar",k:"Total NOK (item)",a:"Rata² Meter/Shift"}[vk];
+ $("pivot").innerHTML=`<p class="mu" style="margin:0 0 8px">Nilai: <b>${lbl}</b>${vk==="a"?" (total meter ÷ jumlah shift berbeda pada sel tsb; NOK tidak ikut)":""}</p><table><thead><tr><th>${DIMS[rk]}${ck?" \\ "+DIMS[ck]:""}</th>${cv.map(c=>`<th class="n">${esc(c)}</th>`).join("")}<th class="n">${ck?"Total":lbl}</th></tr></thead><tbody>`+
+  rv.map(r=>`<tr><td><b>${esc(r)}</b></td>${cv.map(c=>{const v=cell(r,c);return `<td class="n" style="${v?`background:rgba(31,94,255,${(.06+.3*v/(mxv||1)).toFixed(2)})`:""}">${v==null?"–":fmt(v)}</td>`}).join("")}<td class="n"><b>${fmt(agg(B.filter(x=>x[rk]===r)))}</b></td></tr>`).join("")+
+  `</tbody><tfoot><tr><td>Total</td>${cv.map(c=>`<td class="n">${fmt(agg(B.filter(x=>x[ck]===c)))}</td>`).join("")}<td class="n">${fmt(agg(B))}</td></tr></tfoot></table>`}
+
+function render(){
+ const t=sum(rows),td=rows.filter(r=>r.tglProduksi===todayStr());
+ const slots=new Set(td.filter(r=>!isNok(r.produk)).map(r=>r.shift+"|"+r.produk+"|"+r.mesin)).size,exp=3*Object.values(MESIN).reduce((a,x)=>a+x.length,0);
+ $("dstats").innerHTML=[["Total Lembar",fmt(t.j)],["Total Meter",fmt(t.m)+" m"],["Total NOK",fmt(t.k)+" item"],["Transaksi",fmt(t.n)],["Produksi Hari Ini",fmt(sum(td).m)+" m"],["Slot Terisi Hari Ini",`${slots} / ${exp}`]]
+  .map(s=>`<div class="card stat" style="margin:0"><small>${s[0]}</small>${s[1]}</div>`).join("");
+ [["d_shift","shift","Shift"],["d_area","area","Area"],["d_prod","produk","Produk"],["d_mesin","mesin","Mesin"],["d_op","operator","Operator"]].forEach(a=>fillSel(...a));
+ renderDash();
+ $("dlast").innerHTML=tbl([...rows].sort((a,b)=>b.createdAt-a.createdAt).slice(0,5),false);
+ renderData();
+ $("rekapbody").innerHTML=`<div class="grid" style="margin-bottom:14px"><div class="card stat" style="margin:0"><small>Total Lembar Produksi</small>${fmt(t.j)}</div><div class="card stat" style="margin:0"><small>Total Meter Produksi</small>${fmt(t.m)} m</div><div class="card stat" style="margin:0"><small>Total NOK</small>${fmt(t.k)} item</div></div>`+
+  grp("Rekap berdasarkan Tanggal Produksi","tglProduksi",true)+grp("Rekap berdasarkan Shift","shift")+grp("Rekap berdasarkan Area","area")+
+  grp("Rekap berdasarkan Produk","produk")+grp("Rekap berdasarkan Mesin","mesin")+grp("Rekap berdasarkan Nama QC","qc")+grp("Rekap berdasarkan Operator","operator");
+ $("saveinfo").textContent=`Data tersimpan saat ini: ${rows.length} transaksi.`}
+
+/* ---------- Cetak laporan / PDF ---------- */
+let oldTitle=document.title;
+function printReport(kind){
+ const T={perf:["Performa Operator",()=>$("insight").innerHTML+$("perf").innerHTML],
+  matrix:["Perbandingan Setara per Spesifikasi",()=>'<p class="mu">Operator dibandingkan pada produk + mesin yang sama. Rata-rata = total meter ÷ jumlah shift. ★ = terbaik pada spesifikasi tersebut.</p>'+$("matrix").innerHTML],
+  pivot:["Pivot Produksi",()=>`<p class="mu">Baris: ${DIMS[$("p_row").value]} | Kolom: ${$("p_col").value?DIMS[$("p_col").value]:"-"}</p>`+$("pivot").innerHTML]}[kind];
+ const f=[];if($("d_from").value||$("d_to").value)f.push(`Periode: ${$("d_from").value||"awal"} s/d ${$("d_to").value||"akhir"}`);
+ [["d_shift","Shift"],["d_area","Area"],["d_prod","Produk"],["d_mesin","Mesin"],["d_op","Operator"]].forEach(a=>{if($(a[0]).value)f.push(`${a[1]}: ${esc($(a[0]).value)}`)});
+ $("printArea").innerHTML=`<h1 style="margin:0 0 4px;font-size:20px">Laporan ${T[0]}</h1><div class="mu">Dicetak: ${new Date().toLocaleString("id-ID")}</div><div class="mu" style="margin:4px 0 12px">Filter: ${f.join(" | ")||"Semua data"} — ${dfilter().length} transaksi</div>`+T[1]()+'<div class="mu" style="margin-top:14px">Sumber: aplikasi Pencatatan Produksi QC</div>';
+ oldTitle=document.title;document.title=`Laporan-${T[0].replace(/\s+/g,"-")}_${todayStr()}`;
+ document.body.classList.add("printing");window.print()}
+window.addEventListener("afterprint",()=>{document.body.classList.remove("printing");document.title=oldTitle});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-print]");if(b)printReport(b.dataset.print)});
+
+/* ---------- Save & Update ---------- */
+$("bexport").onclick=()=>{
+ const data={app:"qc-produksi",version:3,exportedAt:new Date().toISOString(),count:rows.length,records:rows};
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+ const d=new Date();a.download=`database-qc-${todayStr()}_${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ msg("smsg",`${rows.length} transaksi diekspor ke file ${esc(a.download)}.`)};
+$("bimport").onclick=async()=>{
+ const f=$("ifile").files[0];if(!f){msg("umsg","Pilih file JSON terlebih dahulu.",1);return}
+ try{const d=JSON.parse(await f.text());const list=Array.isArray(d)?d:d.records;
+  if(!Array.isArray(list))throw new Error("Format file tidak dikenali.");
+  const byId=new Map(rows.map(r=>[r.id,r])),sigs=new Set(rows.map(sig));let add=0,upd=0,skip=0,inv=0;
+  for(const r of list){
+   if(!r||!r.tglProduksi||!r.produk||!(r.jumlah>0)||(!isNok(r.produk)&&!(r.panjang>0))){inv++;continue}
+   r.totalMeter=isNok(r.produk)?0:total(Number(r.panjang),Number(r.jumlah));r.createdAt=r.createdAt||Date.now();r.updatedAt=r.updatedAt||r.createdAt;
+   if(r.id&&byId.has(r.id)){const cur=byId.get(r.id);if(r.updatedAt>cur.updatedAt){await putRec(r);byId.set(r.id,r);upd++}else skip++;continue}
+   if(sigs.has(sig(r))){skip++;continue}
+   r.id=r.id||uid();await putRec(r);byId.set(r.id,r);sigs.add(sig(r));add++}
+  await load();render();$("ifile").value="";
+  msg("umsg",`Selesai. Ditambahkan: ${add}, diperbarui: ${upd}, dilewati (sudah ada): ${skip}${inv?`, tidak valid: ${inv}`:""}. Total sekarang ${rows.length} transaksi. Klik Save Data untuk menghasilkan database terbaru.`)
+ }catch(e){msg("umsg","Gagal membaca file: "+esc(e.message),1)}};
+
+/* ---------- Init ---------- */
+(async()=>{
+ try{await openDB();await load()}catch(e){alert("IndexedDB tidak tersedia di browser ini: "+e.message)}
+ await restoreDraft();go("dashboard");
+ setInterval(()=>{$("f_tgl").value=todayStr()},60000);
+})();
+</script>
+</body>
+</html>
